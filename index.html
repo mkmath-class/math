@@ -118,7 +118,7 @@
     }
     if(!force && later('gz_push_later',3)) return;
     box('🔔 휴대폰 알림을 받을까요?', '새 과제, 민기쌤 공지, 미흡 항목, 마감 전날 미완료 과제를 알려 드려요.', '알림 받기', '나중에',
-      function(){ Notification.requestPermission().then(function(p){ if(p==='granted') sendTok(force); }); },
+      function(){ Notification.requestPermission().then(function(p){ if(p==='granted') sendTok(force); else box('🔔 알림이 허용되지 않았어요', p==='denied' ? '방금 차단을 눌렀어요. '+(isIOS() ? '아이폰 <b style="display:inline;font-size:13px">설정 → 알림 → 이민기T</b>에서 허용을 켠 뒤 앱을 다시 열어 주세요.' : '주소창 왼쪽 아이콘 → <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.') : '허용 창이 닫혔어요. [알림 켜기]를 한 번 더 누르고 <b style="display:inline;font-size:13px">허용</b>을 눌러 주세요.', '확인'); }); },
       function(){ mark('gz_push_later'); });
   }
 
