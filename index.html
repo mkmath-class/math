@@ -81,14 +81,17 @@
   // 토큰 받기: 15초 넘게 걸리면 실패로 보고, 직접 누른 경우(force)엔 진행·실패를 화면에 보여 준다
   function sendTok(force){
     if(force) box('🔔 알림 등록 중…', '잠시만 기다려 주세요.', '닫기');
+    plog('토큰 요청 시작');
     var to=new Promise(function(_,no){ setTimeout(function(){ no(new Error('timeout')); }, 15000); });
     Promise.race([getTok(), to]).then(function(t){
       if(!t) throw new Error('no token');
+      plog('토큰 받음 → 앱에 전달');
       if(appWin) appWin.postMessage({gz:'pushtoken', token:t}, appOrigin);
       if(force){ var b=document.getElementById('pushBox'); if(b) b.remove(); }
-    }).catch(function(e){ console.warn('push', e);
+    }).catch(function(e){ console.warn('push', e); plog('토큰 실패: '+String(e && e.message || e));
       if(force) box('🔔 알림 등록이 안 됐어요', '인터넷 연결을 확인하고 앱을 완전히 닫았다가 다시 열어 한 번 더 눌러 주세요. 계속 안 되면 민기쌤께 알려 주세요. ('+String(e && e.message || e).slice(0,60)+')', '확인'); });
   }
+  function plog(s){ try{ if(appWin) appWin.postMessage({gz:'pushlog', s:String(s).slice(0,300)}, appOrigin); }catch(x){} }
   function ack(force, st){ if(force && appWin) appWin.postMessage({gz:'pushack', s:st}, appOrigin); }
   var NO_PUSH='이 브라우저는 알림을 지원하지 않아요. 안드로이드는 크롬으로, 아이폰은 홈 화면에 추가한 이민기T 아이콘으로 열어 주세요.';
   function box(title, text, yes, no, onYes, onNo){
@@ -102,6 +105,7 @@
   // force = 학생이 앱 홈의 [알림 켜기]를 직접 누름 → '나중에'·안내 기록과 상관없이 바로 묻고, 막혀 있으면 푸는 방법을 알려 준다
   function onPushAsk(force){
     ack(force, 'ok');
+    plog('시작 force='+(force?1:0)+' 설정='+(pushCfg()?1:0)+' 홈화면앱='+(standalone()?1:0)+' 권한='+(('Notification' in window)?Notification.permission:'없음')+' SW='+(('serviceWorker' in navigator)?1:0));
     if(!pushCfg()){ if(force) box('🔔 알림을 켤 수 없어요', NO_PUSH, '확인'); return; }
     if(isIOS() && !standalone()){
       if(!force && later('gz_ios_tip',7)) return;
@@ -118,8 +122,9 @@
     }
     if(!force && later('gz_push_later',3)) return;
     box('🔔 휴대폰 알림을 받을까요?', '새 과제, 민기쌤 공지, 미흡 항목, 마감 전날 미완료 과제를 알려 드려요.', '알림 받기', '나중에',
-      function(){ Notification.requestPermission().then(function(p){ if(p==='granted') sendTok(force); else box('🔔 알림이 허용되지 않았어요', p==='denied' ? '방금 차단을 눌렀어요. '+(isIOS() ? '아이폰 <b style="display:inline;font-size:13px">설정 → 알림 → 이민기T</b>에서 허용을 켠 뒤 앱을 다시 열어 주세요.' : '주소창 왼쪽 아이콘 → <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.') : '허용 창이 닫혔어요. [알림 켜기]를 한 번 더 누르고 <b style="display:inline;font-size:13px">허용</b>을 눌러 주세요.', '확인'); }); },
-      function(){ mark('gz_push_later'); });
+      function(){ plog('알림 받기 누름 → 권한 요청'); var done=false; setTimeout(function(){ if(!done){ plog('권한 요청 8초 무응답'); box('🔔 허용 창이 안 보이나요?', '주소창 왼쪽의 🔔(또는 자물쇠) 아이콘을 눌러 <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.', '확인'); } }, 8000);
+        Notification.requestPermission().then(function(p){ done=true; plog('권한 결과: '+p); if(p==='granted') sendTok(force); else box('🔔 알림이 허용되지 않았어요', p==='denied' ? '방금 차단을 눌렀어요. '+(isIOS() ? '아이폰 <b style="display:inline;font-size:13px">설정 → 알림 → 이민기T</b>에서 허용을 켠 뒤 앱을 다시 열어 주세요.' : '주소창 왼쪽 아이콘 → <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.') : '허용 창이 닫혔어요. [알림 켜기]를 한 번 더 누르고 <b style="display:inline;font-size:13px">허용</b>을 눌러 주세요.', '확인'); }); },
+      function(){ plog('나중에 누름'); mark('gz_push_later'); });
   }
 
   window.addEventListener('popstate', function(){
