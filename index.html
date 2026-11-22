@@ -92,6 +92,22 @@
       if(force) box('🔔 알림 등록이 안 됐어요', '인터넷 연결을 확인하고 앱을 완전히 닫았다가 다시 열어 한 번 더 눌러 주세요. 계속 안 되면 민기쌤께 알려 주세요. ('+String(e && e.message || e).slice(0,60)+')', '확인'); });
   }
   function plog(s){ try{ if(appWin) appWin.postMessage({gz:'pushlog', s:String(s).slice(0,300)}, appOrigin); }catch(x){} }
+  function isSamsung(){ return /SamsungBrowser/.test(navigator.userAgent); }
+  // 권한 요청: 약속(promise)·콜백 둘 다 받고, 그래도 답이 없으면 1초마다 권한 상태를 직접 확인 (삼성 인터넷 홈 화면 앱에서 답이 안 오는 경우)
+  function askPerm(force){
+    var done=false, n=0;
+    function fin(p, how){ if(done) return; done=true; plog('권한 결과: '+p+' ('+how+')');
+      if(p==='granted') return sendTok(force);
+      box('🔔 알림이 허용되지 않았어요', p==='denied' ? '방금 차단을 눌렀어요. '+(isIOS() ? '아이폰 <b style="display:inline;font-size:13px">설정 → 알림 → 이민기T</b>에서 허용을 켠 뒤 앱을 다시 열어 주세요.' : '주소창 왼쪽 아이콘 → <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.') : '허용 창이 닫혔어요. [알림 켜기]를 한 번 더 누르고 <b style="display:inline;font-size:13px">허용</b>을 눌러 주세요.', '확인'); }
+    try{ var r=Notification.requestPermission(function(p){ fin(p,'콜백'); }); if(r && r.then) r.then(function(p){ fin(p,'약속'); }, function(e){ plog('권한 요청 오류: '+e); }); }catch(e){ plog('권한 요청 예외: '+e); }
+    var iv=setInterval(function(){ n++;
+      if(done){ clearInterval(iv); return; }
+      if(Notification.permission!=='default'){ clearInterval(iv); fin(Notification.permission,'상태확인'); return; }
+      if(n===8){ plog('권한 요청 8초 무응답');
+        box('🔔 허용 창이 안 보이나요?', isSamsung() ? '삼성 인터넷에서는 알림 등록이 잘 안 될 수 있어요. <b style="display:inline;font-size:13px">크롬</b>으로 이 주소를 열어 로그인한 뒤 [알림 켜기]를 눌러 주세요.' : '주소창 왼쪽의 🔔(또는 자물쇠) 아이콘을 눌러 <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.', '확인'); }
+      if(n>=30) clearInterval(iv);
+    }, 1000);
+  }
   function ack(force, st){ if(force && appWin) appWin.postMessage({gz:'pushack', s:st}, appOrigin); }
   var NO_PUSH='이 브라우저는 알림을 지원하지 않아요. 안드로이드는 크롬으로, 아이폰은 홈 화면에 추가한 이민기T 아이콘으로 열어 주세요.';
   function box(title, text, yes, no, onYes, onNo){
@@ -122,8 +138,7 @@
     }
     if(!force && later('gz_push_later',3)) return;
     box('🔔 휴대폰 알림을 받을까요?', '새 과제, 민기쌤 공지, 미흡 항목, 마감 전날 미완료 과제를 알려 드려요.', '알림 받기', '나중에',
-      function(){ plog('알림 받기 누름 → 권한 요청'); var done=false; setTimeout(function(){ if(!done){ plog('권한 요청 8초 무응답'); box('🔔 허용 창이 안 보이나요?', '주소창 왼쪽의 🔔(또는 자물쇠) 아이콘을 눌러 <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.', '확인'); } }, 8000);
-        Notification.requestPermission().then(function(p){ done=true; plog('권한 결과: '+p); if(p==='granted') sendTok(force); else box('🔔 알림이 허용되지 않았어요', p==='denied' ? '방금 차단을 눌렀어요. '+(isIOS() ? '아이폰 <b style="display:inline;font-size:13px">설정 → 알림 → 이민기T</b>에서 허용을 켠 뒤 앱을 다시 열어 주세요.' : '주소창 왼쪽 아이콘 → <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.') : '허용 창이 닫혔어요. [알림 켜기]를 한 번 더 누르고 <b style="display:inline;font-size:13px">허용</b>을 눌러 주세요.', '확인'); }); },
+      function(){ plog('알림 받기 누름 → 권한 요청'); askPerm(force); },
       function(){ plog('나중에 누름'); mark('gz_push_later'); });
   }
 
