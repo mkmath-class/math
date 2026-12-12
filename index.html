@@ -44,6 +44,15 @@
   function hide(){ setTimeout(function(){ s.classList.add('off'); }, 600); }
   f.addEventListener('load', hide); setTimeout(hide, 6000);
 
+  // 자료실 받기: 앱(구글 쪽 창)이 합친 파일을 넘겨주면 여기서 휴대폰에 저장한다
+  function saveFile(d){
+    try{
+      var blob=new Blob([d.buf],{type:d.mime||'application/octet-stream'}), url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url; a.download=String(d.name||'자료'); a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 120000);
+    }catch(x){}
+  }
+
   // 휴대폰 뒤로가기 (v2): 기록 하나(guard)를 늘 깔아 두고, 뒤로가기가 눌리면 다시 깔면서 앱에 "pop"을 보낸다.
   // 앱이 메뉴 안 한 단계 위로 가거나, 맨 처음 화면이면 "종료할까요?"를 묻는다. 종료를 고르면 guard를 걷고 한 번 더 뒤로 간다.
   var appWin=null, appOrigin='*', armed=false, exiting=false;
@@ -52,10 +61,11 @@
   arm();
   window.addEventListener('message', function(e){
     if(!okOrigin(e.origin) || !e.data || typeof e.data!=='object') return;
-    if(e.data.gz==='hello'){ appWin=e.source; appOrigin=e.origin; e.source.postMessage({gz:'wrap', v:3}, e.origin); }
+    if(e.data.gz==='hello'){ appWin=e.source; appOrigin=e.origin; e.source.postMessage({gz:'wrap', v:4}, e.origin); }
     else if(e.data.gz==='arm'){ exiting=false; arm(); }
     else if(e.data.gz==='exit'){ exiting=true; armed=false; history.back(); setTimeout(function(){ history.back(); try{ window.close(); }catch(x){} }, 80); }
     else if(e.data.gz==='push'){ onPushAsk(!!e.data.force); }
+    else if(e.data.gz==='dl'){ saveFile(e.data); }
     else if(e.data.gz==='reload'){ f.src=f.src.split('?')[0]+'?v='+Date.now(); }
   });
   // ───── 휴대폰 알림 (웹 푸시) ─────
