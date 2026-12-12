@@ -1,4 +1,4 @@
-/* 이민기T 알림 서비스워커 (Firebase Cloud Messaging) */
+/* M.K. 수학 알림 서비스워커 (Firebase Cloud Messaging) */
 importScripts('fb-config.js');
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
@@ -14,7 +14,7 @@ if (self.FB_CFG && self.FB_CFG.apiKey) {
   firebase.initializeApp(self.FB_CFG);
   firebase.messaging().onBackgroundMessage(function (p) {
     var d = p.data || {};
-    return self.registration.showNotification(d.title || '이민기T', {
+    return self.registration.showNotification(d.title || 'M.K. 수학', {
       body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || './' }
     });
   });

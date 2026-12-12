@@ -1,7 +1,7 @@
 {
-  "name": "이민기T",
-  "short_name": "이민기T",
-  "description": "이민기T 수학 학생 전용 앱",
+  "name": "M.K. 수학",
+  "short_name": "M.K. 수학",
+  "description": "M.K. 수학 학생 전용 앱",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

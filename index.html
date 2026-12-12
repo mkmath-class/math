@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>이민기T</title>
+<title>M.K. 수학</title>
 <meta name="theme-color" content="#14213d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="이민기T">
+<meta name="apple-mobile-web-app-title" content="M.K. 수학">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -34,8 +34,8 @@
 <script src="fb-config.js"></script>
 </head>
 <body>
-<div id="splash"><b>이민기<span>T</span></b><i>MATH CLASS</i></div>
-<iframe id="app" title="이민기T"
+<div id="splash"><b>M.K. <span>수학</span></b><i>MATH CLASS</i></div>
+<iframe id="app" title="M.K. 수학"
   src="https://script.google.com/macros/s/AKfycbz13-kutirHs2bIl38bjfH0FqZi6k8DYcjCaq7r0RHzfqxrxwd2ywtv2IpZiVLV6bleYQ/exec"
   allow="clipboard-write"></iframe>
 <script>
@@ -73,7 +73,7 @@
         .then(function(){ return loadJs('https://www.gstatic.com/firebasejs/'+FBV+'/firebase-messaging-compat.js'); }))
       .then(function(){
         if(!fbMsg){ firebase.initializeApp(self.FB_CFG); fbMsg=firebase.messaging();
-          fbMsg.onMessage(function(p){ var d=p.data||{}; reg.showNotification(d.title||'이민기T',{body:d.body||'',icon:'icon-192.png',data:{url:d.url||'./'}}); }); }
+          fbMsg.onMessage(function(p){ var d=p.data||{}; reg.showNotification(d.title||'M.K. 수학',{body:d.body||'',icon:'icon-192.png',data:{url:d.url||'./'}}); }); }
         return fbMsg.getToken({ vapidKey: self.FB_VAPID, serviceWorkerRegistration: reg });
       });
     });
@@ -98,7 +98,7 @@
     var done=false, n=0;
     function fin(p, how){ if(done) return; done=true; plog('권한 결과: '+p+' ('+how+')');
       if(p==='granted') return sendTok(force);
-      box('🔔 알림이 허용되지 않았어요', p==='denied' ? '방금 차단을 눌렀어요. '+(isIOS() ? '아이폰 <b style="display:inline;font-size:13px">설정 → 알림 → 이민기T</b>에서 허용을 켠 뒤 앱을 다시 열어 주세요.' : '주소창 왼쪽 아이콘 → <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.') : '허용 창이 닫혔어요. [알림 켜기]를 한 번 더 누르고 <b style="display:inline;font-size:13px">허용</b>을 눌러 주세요.', '확인'); }
+      box('🔔 알림이 허용되지 않았어요', p==='denied' ? '방금 차단을 눌렀어요. '+(isIOS() ? '아이폰 <b style="display:inline;font-size:13px">설정 → 알림 → M.K. 수학</b>에서 허용을 켠 뒤 앱을 다시 열어 주세요.' : '주소창 왼쪽 아이콘 → <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.') : '허용 창이 닫혔어요. [알림 켜기]를 한 번 더 누르고 <b style="display:inline;font-size:13px">허용</b>을 눌러 주세요.', '확인'); }
     try{ var r=Notification.requestPermission(function(p){ fin(p,'콜백'); }); if(r && r.then) r.then(function(p){ fin(p,'약속'); }, function(e){ plog('권한 요청 오류: '+e); }); }catch(e){ plog('권한 요청 예외: '+e); }
     var iv=setInterval(function(){ n++;
       if(done){ clearInterval(iv); return; }
@@ -109,7 +109,7 @@
     }, 1000);
   }
   function ack(force, st){ if(force && appWin) appWin.postMessage({gz:'pushack', s:st}, appOrigin); }
-  var NO_PUSH='이 브라우저는 알림을 지원하지 않아요. 안드로이드는 크롬으로, 아이폰은 홈 화면에 추가한 이민기T 아이콘으로 열어 주세요.';
+  var NO_PUSH='이 브라우저는 알림을 지원하지 않아요. 안드로이드는 크롬으로, 아이폰은 홈 화면에 추가한 M.K. 수학 아이콘으로 열어 주세요.';
   function box(title, text, yes, no, onYes, onNo){
     var old=document.getElementById('pushBox'); if(old) old.remove();
     var b=document.createElement('div'); b.id='pushBox';
@@ -125,14 +125,14 @@
     if(!pushCfg()){ if(force) box('🔔 알림을 켤 수 없어요', NO_PUSH, '확인'); return; }
     if(isIOS() && !standalone()){
       if(!force && later('gz_ios_tip',7)) return;
-      box('🔔 아이폰에서 알림 받기', '아래 공유 버튼(⬆︎) → <b style="display:inline;font-size:13px">홈 화면에 추가</b>를 누른 뒤, 홈 화면의 이민기T 아이콘으로 열면 새 과제·공지·미흡 알림을 받을 수 있어요. (iOS 16.4 이상)',
+      box('🔔 아이폰에서 알림 받기', '아래 공유 버튼(⬆︎) → <b style="display:inline;font-size:13px">홈 화면에 추가</b>를 누른 뒤, 홈 화면의 M.K. 수학 아이콘으로 열면 새 과제·공지·미흡 알림을 받을 수 있어요. (iOS 16.4 이상)',
         '알겠어요', null, function(){ mark('gz_ios_tip'); });
       return;
     }
     if(!('Notification' in window)){ if(force) box('🔔 알림을 켤 수 없어요', NO_PUSH, '확인'); return; }
     if(Notification.permission==='granted'){ sendTok(force); return; }
     if(Notification.permission==='denied'){
-      if(force) box('🔔 알림이 차단되어 있어요', isIOS() ? '아이폰 <b style="display:inline;font-size:13px">설정 → 알림 → 이민기T</b>에서 알림 허용을 켠 뒤 앱을 다시 열어 주세요.'
+      if(force) box('🔔 알림이 차단되어 있어요', isIOS() ? '아이폰 <b style="display:inline;font-size:13px">설정 → 알림 → M.K. 수학</b>에서 알림 허용을 켠 뒤 앱을 다시 열어 주세요.'
         : '주소창 왼쪽 아이콘(또는 ⋮ → 설정 → 사이트 설정) → <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.', '확인');
       return;
     }
