@@ -61,10 +61,10 @@
   arm();
   window.addEventListener('message', function(e){
     if(!okOrigin(e.origin) || !e.data || typeof e.data!=='object') return;
-    if(e.data.gz==='hello'){ appWin=e.source; appOrigin=e.origin; e.source.postMessage({gz:'wrap', v:4}, e.origin); }
+    if(e.data.gz==='hello'){ appWin=e.source; appOrigin=e.origin; e.source.postMessage({gz:'wrap', v:5}, e.origin); }
     else if(e.data.gz==='arm'){ exiting=false; arm(); }
     else if(e.data.gz==='exit'){ exiting=true; armed=false; history.back(); setTimeout(function(){ history.back(); try{ window.close(); }catch(x){} }, 80); }
-    else if(e.data.gz==='push'){ onPushAsk(!!e.data.force); }
+    else if(e.data.gz==='push'){ onPushAsk(!!e.data.force, !!e.data.nag); }
     else if(e.data.gz==='dl'){ saveFile(e.data); }
     else if(e.data.gz==='reload'){ f.src=f.src.split('?')[0]+'?v='+Date.now(); }
   });
@@ -89,7 +89,7 @@
     });
   }
   // 토큰 받기: 15초 넘게 걸리면 실패로 보고, 직접 누른 경우(force)엔 진행·실패를 화면에 보여 준다
-  function sendTok(force){
+  function sendTok(force, nag){
     if(force) box('🔔 알림 등록 중…', '잠시만 기다려 주세요.', '닫기');
     plog('토큰 요청 시작');
     var to=new Promise(function(_,no){ setTimeout(function(){ no(new Error('timeout')); }, 15000); });
@@ -99,7 +99,7 @@
       if(appWin) appWin.postMessage({gz:'pushtoken', token:t}, appOrigin);
       if(force){ var b=document.getElementById('pushBox'); if(b) b.remove(); }
     }).catch(function(e){ console.warn('push', e); plog('토큰 실패: '+String(e && e.message || e));
-      if(force) box('🔔 알림 등록이 안 됐어요', '인터넷 연결을 확인하고 앱을 완전히 닫았다가 다시 열어 한 번 더 눌러 주세요. 계속 안 되면 민기쌤께 알려 주세요. ('+String(e && e.message || e).slice(0,60)+')', '확인'); });
+      if(force||nag) box('🔔 알림 등록이 안 됐어요', '인터넷 연결을 확인하고 앱을 완전히 닫았다가 다시 열어 주세요. 계속 안 되면 민기쌤께 알려 주세요. ('+String(e && e.message || e).slice(0,60)+')', '확인'); });
   }
   function plog(s){ try{ if(appWin) appWin.postMessage({gz:'pushlog', s:String(s).slice(0,300)}, appOrigin); }catch(x){} }
   function isSamsung(){ return /SamsungBrowser/.test(navigator.userAgent); }
@@ -107,8 +107,8 @@
   function askPerm(force){
     var done=false, n=0;
     function fin(p, how){ if(done) return; done=true; plog('권한 결과: '+p+' ('+how+')');
-      if(p==='granted') return sendTok(force);
-      box('🔔 알림이 허용되지 않았어요', p==='denied' ? '방금 차단을 눌렀어요. '+(isIOS() ? '아이폰 <b style="display:inline;font-size:13px">설정 → 알림 → M.K. 수학</b>에서 허용을 켠 뒤 앱을 다시 열어 주세요.' : '주소창 왼쪽 아이콘 → <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.') : '허용 창이 닫혔어요. [알림 켜기]를 한 번 더 누르고 <b style="display:inline;font-size:13px">허용</b>을 눌러 주세요.', '확인'); }
+      if(p==='granted') return sendTok(true);   // 학생이 직접 허용을 누른 뒤라 진행·실패를 보여 준다
+      box('🔔 알림이 허용되지 않았어요', p==='denied' ? '방금 차단을 눌렀어요. '+DENIED() : '허용 창이 닫혔어요. [알림 켜기]를 한 번 더 누르고 <b style="display:inline;font-size:13px">허용</b>을 눌러 주세요.', '확인'); }
     try{ var r=Notification.requestPermission(function(p){ fin(p,'콜백'); }); if(r && r.then) r.then(function(p){ fin(p,'약속'); }, function(e){ plog('권한 요청 오류: '+e); }); }catch(e){ plog('권한 요청 예외: '+e); }
     var iv=setInterval(function(){ n++;
       if(done){ clearInterval(iv); return; }
@@ -119,7 +119,11 @@
     }, 1000);
   }
   function ack(force, st){ if(force && appWin) appWin.postMessage({gz:'pushack', s:st}, appOrigin); }
-  var NO_PUSH='이 브라우저는 알림을 지원하지 않아요. 안드로이드는 크롬으로, 아이폰은 홈 화면에 추가한 M.K. 수학 아이콘으로 열어 주세요.';
+  var NO_PUSH='이 브라우저는 알림을 지원하지 않아요. 안드로이드는 <b style="display:inline;font-size:13px">크롬</b>으로, 아이폰은 <b style="display:inline;font-size:13px">사파리 → 홈 화면에 추가</b>한 M.K. 수학 아이콘으로 열어 주세요. 카카오톡 등에서 열었다면 ⋮(또는 공유) → <b style="display:inline;font-size:13px">다른 브라우저로 열기</b>를 눌러 주세요.';
+  // 알림이 막혀 있을 때 푸는 방법 (아이폰 / 안드로이드 홈 화면 앱 / 브라우저)
+  function DENIED(){ return isIOS() ? '아이폰 <b style="display:inline;font-size:13px">설정 → 알림 → M.K. 수학</b>에서 알림 허용을 켠 뒤 앱을 다시 열어 주세요.'
+    : standalone() ? '홈 화면의 M.K. 수학 아이콘을 길게 누름 → <b style="display:inline;font-size:13px">ⓘ(앱 정보) → 알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.'
+    : '주소창 왼쪽 아이콘(또는 ⋮ → 설정 → 사이트 설정) → <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.'; }
   function box(title, text, yes, no, onYes, onNo){
     var old=document.getElementById('pushBox'); if(old) old.remove();
     var b=document.createElement('div'); b.id='pushBox';
@@ -128,25 +132,33 @@
     document.getElementById('pbYes').onclick=function(){ b.remove(); if(onYes) onYes(); };
     if(no) document.getElementById('pbNo').onclick=function(){ b.remove(); if(onNo) onNo(); };
   }
-  // force = 학생이 앱 홈의 [알림 켜기]를 직접 누름 → '나중에'·안내 기록과 상관없이 바로 묻고, 막혀 있으면 푸는 방법을 알려 준다
-  function onPushAsk(force){
+  // force = 학생이 앱 홈의 [알림 켜기]를 직접 누름(또는 알림을 한 번도 안 켠 학생) → '나중에' 기록과 상관없이 바로 묻는다
+  // nag (v5) = 앱을 열 때마다: 이 기기에서 알림을 받을 수 없으면 상태에 맞는 안내를 '나중에'와 함께 띄운다(닫아도 다음에 열면 다시)
+  // 백그라운드에 10분 넘게 있다가 다시 열면(앱 다시 열기) 한 번 더 확인
+  var NAG=false, hidAt=0;
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden){ hidAt=Date.now(); return; }
+    if(NAG && hidAt && Date.now()-hidAt>10*60e3 && !document.getElementById('pushBox')) onPushAsk(false, true);
+  });
+  function onPushAsk(force, nag){
+    if(nag) NAG=true;
     ack(force, 'ok');
-    plog('시작 force='+(force?1:0)+' 설정='+(pushCfg()?1:0)+' 홈화면앱='+(standalone()?1:0)+' 권한='+(('Notification' in window)?Notification.permission:'없음')+' SW='+(('serviceWorker' in navigator)?1:0));
-    if(!pushCfg()){ if(force) box('🔔 알림을 켤 수 없어요', NO_PUSH, '확인'); return; }
+    var ask=force||nag, L=nag&&!force?'나중에':null;
+    function later_(){ plog('나중에 누름'); }
+    plog('시작 force='+(force?1:0)+' nag='+(nag?1:0)+' 설정='+(pushCfg()?1:0)+' 홈화면앱='+(standalone()?1:0)+' 권한='+(window.Notification?Notification.permission:'없음')+' SW='+(('serviceWorker' in navigator)?1:0));
     if(isIOS() && !standalone()){
-      if(!force && later('gz_ios_tip',7)) return;
+      if(!ask && later('gz_ios_tip',7)) return;
       box('🔔 아이폰에서 알림 받기', '아래 공유 버튼(⬆︎) → <b style="display:inline;font-size:13px">홈 화면에 추가</b>를 누른 뒤, 홈 화면의 M.K. 수학 아이콘으로 열면 새 과제·공지·미흡 알림을 받을 수 있어요. (iOS 16.4 이상)',
-        '알겠어요', null, function(){ mark('gz_ios_tip'); });
+        '알겠어요', L, function(){ mark('gz_ios_tip'); }, later_);
       return;
     }
-    if(!('Notification' in window)){ if(force) box('🔔 알림을 켤 수 없어요', NO_PUSH, '확인'); return; }
-    if(Notification.permission==='granted'){ sendTok(force); return; }
+    if(!pushCfg() || !window.Notification){ if(ask) box('🔔 알림을 켤 수 없어요', NO_PUSH, '확인', L, null, later_); return; }
+    if(Notification.permission==='granted'){ sendTok(force, nag); return; }
     if(Notification.permission==='denied'){
-      if(force) box('🔔 알림이 차단되어 있어요', isIOS() ? '아이폰 <b style="display:inline;font-size:13px">설정 → 알림 → M.K. 수학</b>에서 알림 허용을 켠 뒤 앱을 다시 열어 주세요.'
-        : '주소창 왼쪽 아이콘(또는 ⋮ → 설정 → 사이트 설정) → <b style="display:inline;font-size:13px">알림 → 허용</b>으로 바꾼 뒤 앱을 다시 열어 주세요.', '확인');
+      if(ask) box('🔔 알림이 차단되어 있어요', DENIED(), '확인', L, null, later_);
       return;
     }
-    if(!force && later('gz_push_later',3)) return;
+    if(!ask && later('gz_push_later',3)) return;
     box('🔔 휴대폰 알림을 받을까요?', '새 과제, 민기쌤 공지, 미흡 항목, 마감 전날 미완료 과제를 알려 드려요.', '알림 받기', '나중에',
       function(){ plog('알림 받기 누름 → 권한 요청'); askPerm(force); },
       function(){ plog('나중에 누름'); mark('gz_push_later'); });
